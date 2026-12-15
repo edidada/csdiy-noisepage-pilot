@@ -1,0 +1,54 @@
+name: CMU 15-799 NoisePage Pilot Verification
+on:
+  push:
+    branches: [edidada/15799-labs]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-15799-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: project1user
+          POSTGRES_PASSWORD: project1pass
+          POSTGRES_DB: project1db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies and build Cython plan diff
+        run: |
+          python -m pip install --upgrade pip setuptools wheel cython
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install numpy pandas scikit-learn lightgbm pyyaml pglast "psycopg[binary]" doit plumbum
+          (cd behavior/plans && python setup.py build_ext --inplace)
+      - name: Verify upstream pilot sources untouched
+        run: |
+          git diff --exit-code origin/main -- action/ behavior/ forecast/ pilot/ dodos/ project/
+      - name: Run NoisePage Pilot and Project 1 PostgreSQL verification
+        env:
+          PILOT_PG_CONN: "host=127.0.0.1 port=5432 dbname=project1db user=project1user password=project1pass"
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          python labs/verify_noisepage_pilot.py 2>&1 | tee results/verify.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-15799-results
+          path: results/
+          retention-days: 30
