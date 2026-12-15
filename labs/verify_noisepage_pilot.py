@@ -27,7 +27,7 @@ from labs.project1_tuner import recommend_actions
 
 
 def verify_cython_plan_diff():
-    import behavior.plans.diff_c as diff_c
+    import diff_c
 
     assert hasattr(diff_c, "__file__")
     return {"cython_module": Path(diff_c.__file__).name, "status": "ok"}
