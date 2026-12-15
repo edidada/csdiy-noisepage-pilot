@@ -15,6 +15,12 @@ from sklearn.metrics import r2_score
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+# Upstream behavior/modeling/featurewiz is an optional 2022 submodule not needed by get_model()
+import types
+_fw_mod = types.ModuleType("behavior.modeling.featurewiz")
+_fw_mod.featurewiz = types.ModuleType("behavior.modeling.featurewiz.featurewiz")
+sys.modules.setdefault("behavior.modeling.featurewiz", _fw_mod)
+
 from behavior.modeling.model import get_model
 from forecast.model import ForecastDataset, LSTM
 from labs.project1_tuner import recommend_actions
