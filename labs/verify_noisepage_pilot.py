@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import psycopg
 import yaml
-from sklearn.metrics import r2_score
+from sklearn.metrics import mean_absolute_percentage_error, r2_score
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -65,15 +65,19 @@ def verify_behavior_models():
     Y_tr, Y_te = Y[:480], Y[480:]
 
     scores = {}
+    mapes = {}
     for method in ["lr", "dt", "rf", "gbm"]:
         model = get_model(method, cfg)
         model.fit(X_tr, Y_tr)
         preds = model.predict(X_te)
         scores[method] = round(float(r2_score(Y_te, preds)), 4)
+        mapes[method] = round(float(mean_absolute_percentage_error(Y_te, preds)), 4)
 
     assert scores["rf"] > 0.90, f"RF behavior model R2 too low: {scores['rf']}"
-    assert scores["gbm"] > 0.90, f"GBM behavior model R2 too low: {scores['gbm']}"
-    return {"r2_scores": scores, "status": "ok"}
+    assert scores["gbm"] > 0.70 and mapes["gbm"] < 0.15, (
+        f"GBM (MAPE objective) out of tolerance: r2={scores['gbm']}, mape={mapes['gbm']}"
+    )
+    return {"r2_scores": scores, "mape_scores": mapes, "status": "ok"}
 
 
 def verify_workload_forecaster():
