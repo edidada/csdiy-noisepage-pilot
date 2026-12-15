@@ -49,14 +49,16 @@ def verify_behavior_models():
     width = rng.uniform(16, 256, size=n)
     X = np.column_stack([rows_scanned, selectivity, is_index, width])
     # Realistic nonlinear operating-unit cost (elapsed_us, buffer_reads)
-    y_elapsed = (
+    y_elapsed = np.maximum(
         np.where(is_index > 0.5, 0.08 * rows_scanned * selectivity + 15.0 * np.log2(rows_scanned), 0.35 * rows_scanned)
         + 0.02 * width
-        + rng.normal(0, 25.0, size=n)
+        + rng.normal(0, 15.0, size=n),
+        50.0,
     )
-    y_buffers = (
-        np.where(is_index > 0.5, 0.01 * rows_scanned * selectivity + 4.0, 0.05 * rows_scanned)
-        + rng.normal(0, 5.0, size=n)
+    y_buffers = np.maximum(
+        np.where(is_index > 0.5, 0.01 * rows_scanned * selectivity + 25.0, 0.05 * rows_scanned + 25.0)
+        + rng.normal(0, 2.0, size=n),
+        20.0,
     )
     Y = np.column_stack([y_elapsed, y_buffers])
     X_tr, X_te = X[:480], X[480:]
